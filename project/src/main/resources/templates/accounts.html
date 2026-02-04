@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <title>Accounts Management</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; }
+        .hidden { display: none; }
+        .section { margin-top: 20px; padding: 15px; border: 1px solid #ccc; border-radius: 6px; }
+        label { display: block; margin-top: 10px; }
+        input, select { padding: 6px; width: 250px; margin-top: 5px; }
+        button { margin-top: 15px; padding: 8px 15px; cursor: pointer; }
+        table { width: 100%; border-collapse: collapse; margin-top: 15px; }
+        table, th, td { border: 1px solid #ccc; }
+        th, td { padding: 10px; text-align: left; }
+    </style>
+</head>
+<body>
+
+    <h2>Accounts Management</h2>
+
+    <!-- Dropdown Menu -->
+    <label for="actionSelect">Choose Action:</label>
+    <select id="actionSelect" onchange="showSection()">
+        <option value="">-- Select --</option>
+        <option value="create">Create Account</option>
+        <option value="list">Accounts List</option>
+        <option value="search">Search</option>
+        <option value="sort">Sort</option>
+    </select>
+
+    <!-- Create Account Form -->
+    <div id="createSection" class="section hidden">
+        <h3>Create Account</h3>
+        <form th:action="@{/accounts/create}" th:object="${account}" method="post">
+            <label>Name:</label>
+            <input type="text" th:field="*{name}" required/>
+
+            <label>Account No:</label>
+            <input type="text" th:field="*{accountNo}" required/>
+
+            <label>Account Type:</label>
+            <select th:field="*{accountType}">
+                <option value="SAVINGS">SAVINGS</option>
+                <option value="CURRENT">CURRENT</option>
+            </select>
+
+            <label>Balance:</label>
+            <input type="number" step="0.01" th:field="*{balance}" required/>
+
+            <!-- New Fields -->
+            <label>Phone Number:</label>
+            <input type="text" th:field="*{phoneNumber}" required/>
+
+            <label>Aadhaar Card:</label>
+            <input type="text" th:field="*{aadhaarCard}" required/>
+
+            <label>Nationality:</label>
+            <input type="text" th:field="*{nationality}" required/>
+
+            <button type="submit">Create</button>
+        </form>
+    </div>
+
+    <!-- Accounts List -->
+    <div id="listSection" class="section hidden">
+        <h3>All Accounts</h3>
+        <table>
+            <tr>
+                <th>ID</th>
+                <th>Name</th>
+                <th>Account No</th>
+                <th>Type</th>
+                <th>Balance</th>
+                <th>Phone</th>
+                <th>Aadhaar</th>
+                <th>Nationality</th>
+            </tr>
+            <tr th:each="acc : ${accounts}">
+                <td th:text="${acc.id}"></td>
+                <td th:text="${acc.name}"></td>
+                <td th:text="${acc.accountNo}"></td>
+                <td th:text="${acc.accountType}"></td>
+                <td th:text="${acc.balance}"></td>
+                <td th:text="${acc.phoneNumber}"></td>
+                <td th:text="${acc.aadhaarCard}"></td>
+                <td th:text="${acc.nationality}"></td>
+            </tr>
+        </table>
+    </div>
+
+    <!-- Search Section -->
+    <div id="searchSection" class="section hidden">
+        <h3>Search Accounts</h3>
+        <form th:action="@{/accounts/search}" method="get">
+            <label>Search by Account No:</label>
+            <input type="text" name="accountNo"/>
+            <button type="submit">Search</button>
+        </form>
+    </div>
+
+    <!-- Sort Section -->
+    <div id="sortSection" class="section hidden">
+        <h3>Sort Accounts</h3>
+        <form th:action="@{/accounts/sort}" method="get">
+            <label>Sort By:</label>
+            <select name="field">
+                <option value="name">Name</option>
+                <option value="balance">Balance</option>
+            </select>
+            <button type="submit">Sort</button>
+        </form>
+    </div>
+
+    <!-- JS for switching sections -->
+    <script>
+        function showSection() {
+            document.querySelectorAll(".section").forEach(div => div.classList.add("hidden"));
+            let selected = document.getElementById("actionSelect").value;
+            if (selected === "create") document.getElementById("createSection").classList.remove("hidden");
+            if (selected === "list") document.getElementById("listSection").classList.remove("hidden");
+            if (selected === "search") document.getElementById("searchSection").classList.remove("hidden");
+            if (selected === "sort") document.getElementById("sortSection").classList.remove("hidden");
+        }
+    </script>
+
+</body>
+</html>

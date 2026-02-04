@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Accounts Summary</title>
+    <style>
+        body { font-family: Arial, sans-serif; padding: 20px; background: #f5f5f5; }
+        h2 { color: #333; }
+        .box { background: #fff; padding: 20px; border-radius: 8px; box-shadow: 0 2px 5px rgba(0,0,0,0.1); margin-bottom: 20px; }
+        input, select, button { padding: 6px; margin-top: 10px; margin-right: 5px; }
+        button { cursor: pointer; }
+        table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+        table, th, td { border: 1px solid #ccc; }
+        th, td { padding: 8px; text-align: left; }
+        a { text-decoration: none; color: blue; }
+        form.inline { display: inline; margin: 0; padding: 0; }
+    </style>
+</head>
+<body>
+
+<!-- Global Actions: Search + Sort -->
+<div class="box">
+    <h2>Find Accounts</h2>
+    <!-- Search Form -->
+    <form th:action="@{/accounts-summary}" method="get" style="display:inline-block; margin-right:20px;">
+        <input type="hidden" name="action" value="search">
+        <input type="text" name="keyword" placeholder="Enter name, number, or type" th:value="${keyword}">
+        <button type="submit">Search</button>
+    </form>
+
+    <!-- Sort Form -->
+    <form th:action="@{/accounts-summary}" method="get" style="display:inline-block;">
+        <input type="hidden" name="action" value="sort">
+        <select name="by" th:value="${by}">
+            <option value="balance">Balance</option>
+            <option value="number">Account Number</option>
+        </select>
+        <button type="submit">Sort</button>
+    </form>
+</div>
+
+<!-- Create Account (Manage page) -->
+<div class="box" th:if="${mode == 'manage'}">
+    <h2>Create New Account</h2>
+    <form th:action="@{/accounts-summary/create}" method="post">
+        <label>Name:</label>
+        <input type="text" name="name" required>
+        <label>Account No:</label>
+        <input type="text" name="accountNo" required>
+        <label>Balance:</label>
+        <input type="number" step="0.01" name="balance" required>
+        <label>Account Type:</label>
+        <select name="accountType" required>
+            <option value="SAVINGS">SAVINGS</option>
+            <option value="CURRENT">CURRENT</option>
+        </select>
+        <label>Phone Number:</label>
+        <input type="text" name="phoneNumber" required>
+        <label>Aadhaar Card:</label>
+        <input type="text" name="aadhaarCard" required>
+        <label>Nationality:</label>
+        <input type="text" name="nationality" required>
+        <button type="submit">Create Account</button>
+    </form>
+</div>
+
+<div class="box" th:switch="${mode}">
+
+    <!-- Manage Accounts -->
+    <div th:case="'manage'">
+        <h2>Manage Accounts</h2>
+        <table>
+            <thead>
+                <tr>
+                    <th>ID</th><th>Name</th><th>Account No</th><th>Balance</th>
+                    <th>Type</th><th>Phone</th><th>Aadhaar</th><th>Nationality</th><th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr th:each="acct : ${accounts}">
+                    <td th:text="${acct.id}"></td>
+                    <td th:text="${acct.name}"></td>
+                    <td th:text="${acct.accountNo}"></td>
+                    <td th:text="${acct.balance}"></td>
+                    <td th:text="${acct.accountType}"></td>
+                    <td th:text="${acct.phoneNumber}"></td>
+                    <td th:text="${acct.aadhaarCard}"></td>
+                    <td th:text="${acct.nationality}"></td>
+                    <td>
+                        <a th:href="@{/accounts-summary(action='update', accountId=${acct.id})}">Update</a> |
+                        <form th:action="@{/accounts-summary/delete}" method="post" class="inline">
+                            <input type="hidden" name="accountId" th:value="${acct.id}">
+                            <button type="submit" onclick="return confirm('Are you sure you want to delete this account?')">Delete</button>
+                        </form> |
+                        <form th:action="@{/accounts-summary/deposit}" method="post" class="inline">
+                            <input type="hidden" name="accountId" th:value="${acct.id}">
+                            <input type="number" step="0.01" name="amount" placeholder="Amount" required style="width:70px">
+                            <button type="submit">Deposit</button>
+                        </form> |
+                        <form th:action="@{/accounts-summary/withdraw}" method="post" class="inline">
+                            <input type="hidden" name="accountId" th:value="${acct.id}">
+                            <input type="number" step="0.01" name="amount" placeholder="Amount" required style="width:70px">
+                            <button type="submit">Withdraw</button>
+                        </form>
+                    </td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+
+    <!-- Search Accounts -->
+    <div th:case="'search'">
+        <h2>Search Results</h2>
+        <div th:if="${results != null}">
+            <div th:if="${#lists.isEmpty(results)}">
+                <p>No accounts found matching '<span th:text="${keyword}"></span>'.</p>
+            </div>
+            <div th:unless="${#lists.isEmpty(results)}">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>ID</th><th>Name</th><th>Account No</th><th>Balance</th>
+                            <th>Type</th><th>Phone</th><th>Aadhaar</th><th>Nationality</th><th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr th:each="acct : ${results}">
+                            <td th:text="${acct.id}"></td>
+                            <td th:text="${acct.name}"></td>
+                            <td th:text="${acct.accountNo}"></td>
+                            <td th:text="${acct.balance}"></td>
+                            <td th:text="${acct.accountType}"></td>
+                            <td th:text="${acct.phoneNumber}"></td>
+                            <td th:text="${acct.aadhaarCard}"></td>
+                            <td th:text="${acct.nationality}"></td>
+                            <td>
+                                <a th:href="@{/accounts-summary(action='update', accountId=${acct.id})}">Update</a> |
+                                <form th:action="@{/accounts-summary/delete}" method="post" class="inline">
+                                    <input type="hidden" name="accountId" th:value="${acct.id}">
+                                    <button type="submit">Delete</button>
+                                </form> |
+                                <form th:action="@{/accounts-summary/deposit}" method="post" class="inline">
+                                    <input type="hidden" name="accountId" th:value="${acct.id}">
+                                    <input type="number" step="0.01" name="amount" placeholder="Amount" required style="width:70px">
+                                    <button type="submit">Deposit</button>
+                                </form> |
+                                <form th:action="@{/accounts-summary/withdraw}" method="post" class="inline">
+                                    <input type="hidden" name="accountId" th:value="${acct.id}">
+                                    <input type="number" step="0.01" name="amount" placeholder="Amount" required style="width:70px">
+                                    <button type="submit">Withdraw</button>
+                                </form>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Sort Accounts -->
+    <div th:case="'sort'">
+        <h2>Sorted Accounts</h2>
+        <div th:if="${results != null}">
+            <div th:if="${#lists.isEmpty(results)}">
+                <p>No accounts to display.</p>
+            </div>
+            <div th:unless="${#lists.isEmpty(results)}">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>ID</th><th>Name</th><th>Account No</th><th>Balance</th>
+                            <th>Type</th><th>Phone</th><th>Aadhaar</th><th>Nationality</th><th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr th:each="acct : ${results}">
+                            <td th:text="${acct.id}"></td>
+                            <td th:text="${acct.name}"></td>
+                            <td th:text="${acct.accountNo}"></td>
+                            <td th:text="${acct.balance}"></td>
+                            <td th:text="${acct.accountType}"></td>
+                            <td th:text="${acct.phoneNumber}"></td>
+                            <td th:text="${acct.aadhaarCard}"></td>
+                            <td th:text="${acct.nationality}"></td>
+                            <td>
+                                <a th:href="@{/accounts-summary(action='update', accountId=${acct.id})}">Update</a> |
+                                <form th:action="@{/accounts-summary/delete}" method="post" class="inline">
+                                    <input type="hidden" name="accountId" th:value="${acct.id}">
+                                    <button type="submit">Delete</button>
+                                </form> |
+                                <form th:action="@{/accounts-summary/deposit}" method="post" class="inline">
+                                    <input type="hidden" name="accountId" th:value="${acct.id}">
+                                    <input type="number" step="0.01" name="amount" placeholder="Amount" required style="width:70px">
+                                    <button type="submit">Deposit</button>
+                                </form> |
+                                <form th:action="@{/accounts-summary/withdraw}" method="post" class="inline">
+                                    <input type="hidden" name="accountId" th:value="${acct.id}">
+                                    <input type="number" step="0.01" name="amount" placeholder="Amount" required style="width:70px">
+                                    <button type="submit">Withdraw</button>
+                                </form>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Update Account -->
+    <div th:case="'update'">
+        <h2>Update Account</h2>
+        <form th:action="@{/accounts-summary}" method="post">
+            <input type="hidden" name="accountId" th:value="${account.id}">
+            <label>Name:</label>
+            <input type="text" name="name" th:value="${account.name}" required>
+            <label>Account No:</label>
+            <input type="text" name="accountNo" th:value="${account.accountNo}" required>
+            <label>Balance:</label>
+            <input type="number" step="0.01" name="balance" th:value="${account.balance}" required>
+            <label>Account Type:</label>
+            <select name="accountType">
+                <option value="SAVINGS" th:selected="${account.accountType.name() == 'SAVINGS'}">SAVINGS</option>
+                <option value="CURRENT" th:selected="${account.accountType.name() == 'CURRENT'}">CURRENT</option>
+            </select>
+            <label>Phone Number:</label>
+            <input type="text" name="phoneNumber" th:value="${account.phoneNumber}" required>
+            <label>Aadhaar Card:</label>
+            <input type="text" name="aadhaarCard" th:value="${account.aadhaarCard}" required>
+            <label>Nationality:</label>
+            <input type="text" name="nationality" th:value="${account.nationality}" required>
+            <button type="submit">Update</button>
+        </form>
+    </div>
+
+</div>
+</body>
+</html>

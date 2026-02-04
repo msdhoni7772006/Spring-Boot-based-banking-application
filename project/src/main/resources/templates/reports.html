@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Banking Reports</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Monaco', 'Menlo', 'Ubuntu Mono', monospace;
+            background: linear-gradient(135deg, #0f0f0f 0%, #1a1a1a 100%);
+            color: #00ff41;
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .header {
+            background: #000;
+            border: 2px solid #00ff41;
+            border-radius: 10px;
+            padding: 20px;
+            margin-bottom: 30px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .title {
+            font-size: 20px;
+            font-weight: bold;
+        }
+        
+        .back-btn {
+            background: #666;
+            color: white;
+            padding: 8px 20px;
+            border: none;
+            border-radius: 5px;
+            text-decoration: none;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        
+        .back-btn:hover {
+            background: #888;
+        }
+        
+        .summary-section {
+            background: #000;
+            border: 2px solid #00ff41;
+            border-radius: 10px;
+            padding: 30px;
+            margin-bottom: 30px;
+        }
+        
+        .summary-title {
+            font-size: 18px;
+            font-weight: bold;
+            color: #00ff41;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+        
+        .summary-stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+        }
+        
+        .stat-card {
+            background: #111;
+            border: 1px solid #333;
+            border-radius: 8px;
+            padding: 20px;
+            text-align: center;
+        }
+        
+        .stat-value {
+            font-size: 32px;
+            font-weight: bold;
+            color: #ffaa00;
+            margin-bottom: 10px;
+        }
+        
+        .stat-label {
+            font-size: 14px;
+            color: #888;
+        }
+        
+        .report-section {
+            background: #000;
+            border: 2px solid #00ff41;
+            border-radius: 10px;
+            margin-bottom: 30px;
+            overflow: hidden;
+        }
+        
+        .report-header {
+            background: #111;
+            padding: 20px;
+            border-bottom: 2px solid #00ff41;
+        }
+        
+        .report-title {
+            font-size: 16px;
+            font-weight: bold;
+            color: #00ff41;
+        }
+        
+        .report-content {
+            max-height: 400px;
+            overflow-y: auto;
+        }
+        
+        .table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        
+        .table th,
+        .table td {
+            padding: 12px 15px;
+            text-align: left;
+            border-bottom: 1px solid #333;
+        }
+        
+        .table th {
+            background: #111;
+            color: #00ff41;
+            font-weight: bold;
+            position: sticky;
+            top: 0;
+            z-index: 10;
+        }
+        
+        .table tr:hover {
+            background: #111;
+        }
+        
+        .balance {
+            font-weight: bold;
+        }
+        
+        .balance.positive {
+            color: #00ff41;
+        }
+        
+        .balance.low {
+            color: #ff4444;
+        }
+        
+        .account-type {
+            background: #333;
+            color: #00ff41;
+            padding: 4px 8px;
+            border-radius: 3px;
+            font-size: 10px;
+        }
+        
+        .no-data {
+            text-align: center;
+            padding: 50px;
+            color: #888;
+            font-style: italic;
+        }
+        
+        .alert {
+            background: #ff4444;
+            color: white;
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+        
+        .success {
+            background: #00ff41;
+            color: #000;
+        }
+        
+        .controls {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+        
+        .btn {
+            padding: 10px 20px;
+            background: #00ff41;
+            color: #000;
+            border: none;
+            border-radius: 5px;
+            font-family: 'Monaco', monospace;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        
+        .btn:hover {
+            background: #00cc33;
+            transform: translateY(-2px);
+        }
+        
+        .btn-secondary {
+            background: #666;
+            color: white;
+        }
+        
+        .btn-secondary:hover {
+            background: #888;
+        }
+        
+        @media (max-width: 768px) {
+            .summary-stats {
+                grid-template-columns: 1fr;
+            }
+            
+            .table {
+                font-size: 12px;
+            }
+            
+            .table th,
+            .table td {
+                padding: 8px;
+            }
+            
+            .controls {
+                flex-direction: column;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <div class="title">📋 BANKING REPORTS CONSOLE</div>
+        <a href="/dashboard" class="back-btn">← BACK TO DASHBOARD</a>
+    </div>
+    
+    <div class="controls">
+        <button class="btn" onclick="printReport()">🖨️ PRINT REPORT</button>
+        <button class="btn btn-secondary" onclick="exportReport()">📄 EXPORT CSV</button>
+        <button class="btn btn-secondary" onclick="refreshReports()">🔄 REFRESH DATA</button>
+    </div>
+    
+    <!-- Summary Statistics -->
+    <div class="summary-section">
+        <div class="summary-title">📊 SYSTEM SUMMARY REPORT</div>
+        <div class="summary-stats">
+            <div class="stat-card">
+                <div class="stat-value" th:text="${totalAccounts}">0</div>
+                <div class="stat-label">TOTAL ACCOUNTS</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value" th:text="${'₹' + totalBalance}">₹0</div>
+                <div class="stat-label">TOTAL BANK BALANCE</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value" th:text="${lowBalanceAccounts.size()}">0</div>
+                <div class="stat-label">LOW BALANCE ALERTS</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value" th:text="${allAccounts.size() - lowBalanceAccounts.size()}">0</div>
+                <div class="stat-label">HEALTHY ACCOUNTS</div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Low Balance Accounts Alert -->
+    <div th:if="${!lowBalanceAccounts.empty}" class="alert">
+        ⚠️ WARNING: <span th:text="${lowBalanceAccounts.size()}">0</span> account(s) have balance below ₹1,000 and require immediate attention!
+    </div>
+    
+    <div th:if="${lowBalanceAccounts.empty}" class="alert success">
+        ✅ EXCELLENT: All accounts maintain healthy balance levels above ₹1,000
+    </div>
+    
+    <!-- Low Balance Accounts Report -->
+    <div class="report-section">
+        <div class="report-header">
+            <div class="report-title">🚨 LOW BALANCE ACCOUNTS REPORT (Balance < ₹1,000)</div>
+        </div>
+        <div class="report-content">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>ACCOUNT NO</th>
+                        <th>CUSTOMER NAME</th>
+                        <th>ACCOUNT TYPE</th>
+                        <th>CURRENT BALANCE</th>
+                        <th>STATUS</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr th:if="${lowBalanceAccounts.empty}">
+                        <td colspan="5" class="no-data">🎉 No low balance accounts found - All accounts are healthy!</td>
+                    </tr>
+                    <tr th:each="account : ${lowBalanceAccounts}" th:unless="${lowBalanceAccounts.empty}">
+                        <td th:text="${account.accountNo}">ACC001</td>
+                        <td th:text="${account.name}">John Doe</td>
+                        <td>
+                            <span class="account-type" th:text="${account.accountType}">SAVINGS</span>
+                        </td>
+                        <td class="balance low" th:text="${'₹' + account.balance}">₹500</td>
+                        <td>
+                            <span th:if="${account.balance.compareTo(T(java.math.BigDecimal).valueOf(500)) < 0}" 
+                                  style="color: #ff4444;">CRITICAL</span>
+                            <span th:if="${account.balance.compareTo(T(java.math.BigDecimal).valueOf(500)) >= 0}" 
+                                  style="color: #ffaa00;">WARNING</span>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+    
+    <!-- All Accounts Report -->
+    <div class="report-section">
+        <div class="report-header">
+            <div class="report-title">📋 ALL ACTIVE ACCOUNTS REPORT</div>
+        </div>
+        <div class="report-content">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>ACCOUNT NO</th>
+                        <th>CUSTOMER NAME</th>
+                        <th>ACCOUNT TYPE</th>
+                        <th>BALANCE</th>
+                        <th>STATUS</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr th:if="${allAccounts.empty}">
+                        <td colspan="6" class="no-data">No accounts found in the system</td>
+                    </tr>
+                    <tr th:each="account : ${allAccounts}" th:unless="${allAccounts.empty}">
+                        <td th:text="${account.id}">1</td>
+                        <td th:text="${account.accountNo}">ACC001</td>
+                        <td th:text="${account.name}">John Doe</td>
+                        <td>
+                            <span class="account-type" th:text="${account.accountType}">SAVINGS</span>
+                        </td>
+                        <td class="balance" 
+                            th:classappend="${account.balance.compareTo(T(java.math.BigDecimal).valueOf(1000)) >= 0} ? 'positive' : 'low'"
+                            th:text="${'₹' + account.balance}">₹1000</td>
+                        <td>
+                            <span th:if="${account.balance.compareTo(T(java.math.BigDecimal).valueOf(1000)) >= 0}" 
+                                  style="color: #00ff41;">ACTIVE</span>
+                            <span th:if="${account.balance.compareTo(T(java.math.BigDecimal).valueOf(1000)) < 0}" 
+                                  style="color: #ff4444;">LOW BALANCE</span>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <script>
+        function printReport() {
+            window.print();
+        }
+
+        function exportReport() {
+            alert('📄 Export functionality would generate a CSV file with all account data.\nThis feature would be implemented in a production system.');
+        }
+
+        function refreshReports() {
+            location.reload();
+        }
+
+        // Auto-refresh reports every 30 seconds
+        setInterval(function() {
+            console.log('Auto-refreshing reports...');
+            // In a real application, this would fetch updated data via AJAX
+        }, 30000);
+    </script>
+</body>
+</html>
